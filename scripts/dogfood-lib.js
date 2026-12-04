@@ -16,16 +16,22 @@ function versionAtLeast(version, minimum) {
 }
 
 function rubyValidator() {
-  const executable = process.env.APPLE_FM_RUBY || 'ruby';
-  try {
-    const version = execFileSync(executable, ['-e', 'print RUBY_VERSION'], { encoding: 'utf8' }).trim();
-    if (!versionAtLeast(version, RUBY_MIN_VERSION)) {
-      return { status: 'unsupported', executable, version, reason: `Ruby ${RUBY_MIN_VERSION}+ required; found ${version}` };
+  const candidates = process.env.APPLE_FM_RUBY
+    ? [process.env.APPLE_FM_RUBY]
+    : ['ruby', '/opt/homebrew/opt/ruby/bin/ruby', '/usr/local/opt/ruby/bin/ruby'];
+  let last = null;
+  for (const executable of candidates) {
+    try {
+      const version = execFileSync(executable, ['-e', 'print RUBY_VERSION'], { encoding: 'utf8' }).trim();
+      if (versionAtLeast(version, RUBY_MIN_VERSION)) {
+        return { status: 'ready', executable, version };
+      }
+      last = { status: 'unsupported', executable, version, reason: `Ruby ${RUBY_MIN_VERSION}+ required; found ${version}` };
+    } catch {
+      if (!last) last = { status: 'unavailable', executable, reason: `Ruby ${RUBY_MIN_VERSION}+ unavailable; set APPLE_FM_RUBY to a supported interpreter` };
     }
-    return { status: 'ready', executable, version };
-  } catch {
-    return { status: 'unavailable', executable, reason: `Ruby ${RUBY_MIN_VERSION}+ unavailable; set APPLE_FM_RUBY to a supported interpreter` };
   }
+  return last;
 }
 
 const RUBY_VALIDATOR = rubyValidator();

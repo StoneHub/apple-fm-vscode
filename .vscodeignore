@@ -10,3 +10,7 @@ IDEAS.md
 STATUS.md
 MODEL_NOTES.md
 .gitignore
+
+.claude/**
+CLAUDE.md
+docs/CLOUD-WORK.md

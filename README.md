@@ -34,7 +34,7 @@ Run **Apple FM: Ask About Image…** from the Command Palette, or **Ask about im
 
 To use an image as a visual reference for a refactor, click the image button in the refactor widget's title bar. The attached image's name appears in the widget; the trash button removes it. Attaching or removing an image starts a fresh set of alternatives, like a new instruction. **Generate 3** sends the image with the selection and instruction. **Apply** uses the same source checks, and native Undo still restores the edit.
 
-Images are sent only by these explicit actions, never while you type. Requests follow `appleFm.backend`. The CLI runs `fm respond --model system --no-stream --instructions … --image <path>` with the prompt on stdin. Swift sends the helper one `kind: "image"` request. Both receive identical instructions and prompt text. Unsupported macOS, models and backends are reported, not retried. A Swift helper built before image support rejects the request as malformed; the extension reports that the helper predates image support. The previously installed 0.1.9 helper lacks image support; this unreleased 0.1.9 integration bundles the rebuilt image-capable helper from merged [apple-fm-swift pull request 9](https://github.com/StoneHub/apple-fm-swift/pull/9).
+Images are sent only by these explicit actions, never while you type. Requests follow `appleFm.backend`. The CLI runs `fm respond --model system --no-stream --instructions … --image <path>` with the prompt on stdin. Swift sends the helper one `kind: "image"` request. Both receive identical instructions and prompt text. Unsupported macOS, models and backends are reported, not retried. A Swift helper built before image support rejects the request as malformed; the extension reports that the helper predates image support. The current release bundles the image-capable Swift helper built from [apple-fm-swift](https://github.com/StoneHub/apple-fm-swift).
 
 Limits: an image of at most 20 MB (the Swift helper also rejects images over 36 megapixels), a selection of at most 6,000 characters, a question or instruction of at most 1,000, and 8,000 characters of instructions and prompt together. Replies are capped at 1,024 tokens for questions and 2,048 for refactors on Swift, 40,000 characters on either backend, and 45 seconds. One request runs at a time. Starting an image question or a refactor stops the other and any inline suggestion. Inline suggestions wait until it finishes.
 
@@ -52,7 +52,7 @@ See `MODEL_NOTES.md` for current model controls, the 64 GiB question, and realis
 npm install
 (cd ../apple-fm-swift && swift build -c release)
 npm run package
-code --install-extension apple-fm-inline-completion-0.1.9.vsix --force
+code --install-extension apple-fm-inline-completion-0.2.0.vsix --force
 ```
 
 `npm run package` runs `npm test` first, which compiles and runs every `scripts/regression-*.js`, including replays of recorded model replies in `scripts/golden/`. After `npm run compile`, `node scripts/check-provider-mutations.js` disables each inline Provider rule in turn and confirms `scripts/regression-provider.js` catches it. `node scripts/dogfood.js` runs the fixtures in `scripts/dogfood/` against the real model on both backends and marks each suggestion good, none or bad; `--record` saves the replies as new golden files.
@@ -89,12 +89,13 @@ See [cloud work](docs/CLOUD-WORK.md) for supported runner checks, task boundarie
 
 ## Apple FM and Safari projects
 
-These projects work independently and share optional local integrations:
+Part of the [Apple FM developer tools](https://monroes.tech/work/apple-fm/) family. These projects work independently and share optional local integrations:
 
 - [Apple FM Swift](https://github.com/StoneHub/apple-fm-swift): native on-device FoundationModels library and helper.
+- [Apple FM ACP](https://github.com/StoneHub/apple-fm-acp): offline, read-only ACP agent for T3 Code and Xcode.
 - [Apple FM Terminal](https://github.com/StoneHub/apple-fm-terminal): request-only shell assistance with reviewed insertion and separate execution.
 - [Apple FM VS Code](https://github.com/StoneHub/apple-fm-vscode): local inline suggestions, refactors and explicit image questions.
 - [Safari Agent](https://github.com/StoneHub/safari-agent): agent browser tools with explicit tab access and an optional read-only Apple FM client.
 - [Android OTP for Safari](https://github.com/StoneHub/android-otp-for-safari): a separate Android-to-Safari verification-code workflow.
 
-Read each repository's requirements and release notes before installing. Public source, downloadable artifacts, signing/notarization and successful installation are separate milestones. The [showcase concept](https://github.com/StoneHub/safari-agent/blob/main/docs/showcase-concept.md) proposes a shared directory; no new hosted site is implied.
+Read each repository's requirements and release notes before installing. Public source, downloadable artifacts, signing/notarization and successful installation are separate milestones.

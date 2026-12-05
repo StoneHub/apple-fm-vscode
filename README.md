@@ -42,6 +42,12 @@ Limits: an image of at most 20 MB (the Swift helper also rejects images over 36 
 
 The image is passed by path. The extension does not read, copy or log it and creates no temporary files. The side panel shows the backend, arguments (including the image path), sizes and timing; token counts are not measured for image requests. The model is told to treat text in the image and the selected code as untrusted data, not instructions. This reduces the prompt-injection risk but does not remove it, and answers can be wrong. Current-model trials misread UI switch states, and the CLI can refuse a benign image-guided refactor with a safety-guardrail error. This is an experimental harness: review factual answers and generated refactors before using or applying them.
 
+## Write a commit message
+
+Stage the changes to describe, then run **Apple FM: Write Commit Message** from the Command Palette. The on-device model reads the staged diff and its draft replaces the text in the Source Control message box. Nothing is committed; edit the draft and commit as usual. With nothing staged, the command says so and asks nothing. With several repositories open, it uses the one holding the active file, or asks which.
+
+The diff is capped at 6,000 characters, and instructions and prompt together at 8,000. A larger diff gives each staged file an equal share, so the message can miss changes; a notice says when that happened. Credential-like files are named without their contents. The request uses the CLI backend, has a 45-second limit and a Cancel button, and stops a running refactor, image question or inline suggestion. In trials a draft took about 1 to 3 seconds. Drafts can be wrong or vague: read them before committing.
+
 ## Context meter
 
 The side panel reads the model's live context capacity (8,192 tokens on the tested Mac). Blue shows tokenized prompt/instructions, green the response text. Private system overhead and transcript framing are excluded, so this is a measured-text meter, not exact total session accounting. A separate bar shows the source-character cap. The current Swift completion helper does not expose its internal prompt for measurement; its counts are marked unavailable. Refactor alternatives start independent requests.
@@ -73,7 +79,7 @@ The installer downloads the latest VSIX from the GitHub release, verifies its SH
 
 For an already-open window, run **Developer: Reload Window** to load the installed update. The extension details page shows the installed version; reload the window to load that build.
 
-Commands: `Apple FM: Request Suggestion`, `Apple FM: Enable`, `Apple FM: Disable`, `Apple FM: Open Control Panel`, `Apple FM: Refactor Selection`, and `Apple FM: Ask About Image…`. Set `appleFm.backend` to `swift` for the bundled helper. The optional application-scoped `appleFm.swiftHelperPath` selects an absolute helper path.
+Commands: `Apple FM: Request Suggestion`, `Apple FM: Enable`, `Apple FM: Disable`, `Apple FM: Open Control Panel`, `Apple FM: Refactor Selection`, `Apple FM: Ask About Image…`, and `Apple FM: Write Commit Message`. Set `appleFm.backend` to `swift` for the bundled helper. The optional application-scoped `appleFm.swiftHelperPath` selects an absolute helper path.
 
 The package requires an Apple Silicon Mac running macOS 27 or later with Apple Foundation Models available. The bundled Swift request helper has a macOS 14 minimum, while the context meter helper is built with a macOS 27 minimum. Local files and untitled documents work in trusted or Restricted Mode windows; remote and browser workspaces are excluded. Credential-like filenames are skipped. Releases are unsigned developer previews; no notarization proof is provided.
 

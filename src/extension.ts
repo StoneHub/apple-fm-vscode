@@ -5,6 +5,7 @@ import { RefactorController } from './refactor';
 import { StatusView } from './statusView';
 import { Backend, Diagnostics, createBackend } from './backend';
 import { ImageQuestion } from './imageQuestion';
+import { CommitMessage } from './commitMessage';
 import { FM_PATH, ImageBackend } from './imageRunner';
 import { finish, prepare, stopWhen } from './pipeline';
 import { breaksSyntax } from './syntax';
@@ -26,6 +27,7 @@ let panel: StatusView | undefined;
 let refactor: RefactorController;
 let refactorOverlay: RefactorOverlay | undefined;
 let imageQuestion: ImageQuestion | undefined;
+let commitMessage: CommitMessage | undefined;
 let modelMeter: ModelMeter;
 function refreshPanel() { panel?.update(); refactorOverlay?.update(); }
 
@@ -110,12 +112,13 @@ export function activate(context: vscode.ExtensionContext): void {
   refactor = new RefactorController(refreshPanel, async () => { invalidate(); await Promise.all([imageQuestion?.cancelAndWait(), backend?.dispose()]); }, imageBackend);
   refactorOverlay = new RefactorOverlay(refactor);
   imageQuestion = new ImageQuestion(refreshPanel, async () => { invalidate(); await Promise.all([refactor.cancelAndWait(), backend?.dispose()]); }, imageBackend);
-  context.subscriptions.push(refactor, refactorOverlay, imageQuestion);
+  commitMessage = new CommitMessage(refreshPanel, async () => { invalidate(); await Promise.all([refactor.cancelAndWait(), imageQuestion?.cancelAndWait(), backend?.dispose()]); });
+  context.subscriptions.push(refactor, refactorOverlay, imageQuestion, commitMessage);
   const newer = (a?: Diagnostics, b?: Diagnostics) => (a?.startedAt ?? -1) >= (b?.startedAt ?? -1) ? a ?? b : b;
   panel = new StatusView(() => {
     const cfg = vscode.workspace.getConfiguration('appleFm');
     const refactorState = refactor.snapshot();
-    const diagnostics = refactorState.candidates[refactorState.selected]?.diagnostics ?? newer(imageQuestion?.diagnostics(), backend?.diagnostics());
+    const diagnostics = refactorState.candidates[refactorState.selected]?.diagnostics ?? newer(commitMessage?.diagnostics(), newer(imageQuestion?.diagnostics(), backend?.diagnostics()));
     modelMeter.observe(diagnostics);
     return { enabled, automatic: cfg.get('automaticSuggestions', true), backend: cfg.get('backend', 'fm'), scope: cfg.get('contextScope', 'nearby'),
       phase: !enabled ? 'Paused' : status.text.includes('generating') ? 'Generating' : status.text.includes('accepted') ? 'Accepted' : status.text.includes('ready') ? 'Ready' : 'On', diagnostics, refactor: refactorState, meter: modelMeter.state };
@@ -123,6 +126,8 @@ export function activate(context: vscode.ExtensionContext): void {
   context.subscriptions.push(vscode.commands.registerCommand('appleFm.refactorSelection', () => refactorOverlay?.start()));
   context.subscriptions.push(vscode.commands.registerCommand('appleFm.askAboutImage', () => imageQuestion?.ask().catch(error =>
     void vscode.window.showWarningMessage(error instanceof Error ? error.message : String(error)))));
+  context.subscriptions.push(vscode.commands.registerCommand('appleFm.writeCommitMessage', () => commitMessage?.write().catch(error =>
+    void vscode.window.showWarningMessage(`Apple FM could not write a commit message: ${error instanceof Error ? error.message : String(error)}`))));
   context.subscriptions.push(vscode.window.registerWebviewViewProvider('appleFm.statusView', panel));
   context.subscriptions.push(vscode.languages.registerCodeActionsProvider([{ scheme: 'file' }, { scheme: 'untitled' }], {
     provideCodeActions(_document, range) {

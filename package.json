@@ -50,6 +50,10 @@
         "title": "Apple FM: Ask About Image…"
       },
       {
+        "command": "appleFm.writeCommitMessage",
+        "title": "Apple FM: Write Commit Message"
+      },
+      {
         "command": "appleFm.refactor.generate",
         "title": "Generate 3",
         "icon": "$(sparkle)",

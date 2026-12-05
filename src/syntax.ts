@@ -1,7 +1,7 @@
 // Parse check for a suggestion before it is shown. Ruby only: `ruby -c` on the buffer with the suggestion inserted.
 import { execFile } from 'node:child_process';
 
-// A check that has not answered by then is skipped and the suggestion is shown. Measured at 25 to 30 ms per parse.
+// A check that has not answered by then is skipped and the suggestion is shown. Measured at 16 to 67 ms.
 export const SYNTAX_TIMEOUT_MS = 100;
 const CANDIDATES = ['ruby', '/opt/homebrew/opt/ruby/bin/ruby', '/usr/local/opt/ruby/bin/ruby'];
 export type SyntaxCheck = { breaks: boolean; checked: boolean; ms: number };
@@ -23,8 +23,9 @@ async function findRuby(): Promise<string | undefined> {
   }
   return undefined;
 }
-// True when the buffer parses without the cursor line's text but not with the suggestion inserted. A buffer that is
-// already broken elsewhere, a missing Ruby, a timeout and every other language are left unchecked.
+// True when the buffer parses without the cursor line's text but not with the suggestion inserted. A suggestion that
+// opens a block (def, if, do) cannot parse until its end is written, so it is also tried with an end after it.
+// A buffer that is already broken elsewhere, a missing Ruby, a timeout and every other language are left unchecked.
 export async function breaksSyntax(language: string, text: string, offset: number, insertion: string, timeout = SYNTAX_TIMEOUT_MS): Promise<SyntaxCheck> {
   const started = Date.now(), unchecked = () => ({ breaks: false, checked: false, ms: Date.now() - started });
   if (language !== 'ruby' || !insertion.trim()) return unchecked();
@@ -33,11 +34,12 @@ export async function breaksSyntax(language: string, text: string, offset: numbe
   const lineStart = text.lastIndexOf('\n', offset - 1) + 1, lineEnd = text.indexOf('\n', offset);
   const parse = (source: string) => run(executable, ['--disable-gems', '-c'], source, timeout);
   const began = Date.now();
-  const [without, inserted] = await Promise.all([
+  const [without, inserted, closed] = await Promise.all([
     parse(text.slice(0, lineStart) + text.slice(lineEnd < 0 ? text.length : lineEnd)),
-    parse(text.slice(0, offset) + insertion + text.slice(offset))
+    parse(text.slice(0, offset) + insertion + text.slice(offset)),
+    parse(text.slice(0, offset) + insertion + '\nend' + text.slice(offset))
   ]);
   const ms = Date.now() - began;
-  if (without.code !== 0 || inserted.code === undefined) return { breaks: false, checked: false, ms };
-  return { breaks: inserted.code !== 0, checked: true, ms };
+  if (without.code !== 0 || inserted.code === undefined || closed.code === undefined) return { breaks: false, checked: false, ms };
+  return { breaks: inserted.code !== 0 && closed.code !== 0, checked: true, ms };
 }

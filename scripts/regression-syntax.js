@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Authored replies, plus one recorded model reply. The Ruby parse check drops a suggestion only when the buffer parses
-// without the cursor line's text and stops parsing with the suggestion inserted.
+// without the cursor line's text and stops parsing with the suggestion inserted, even with an end after it.
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
@@ -17,7 +17,9 @@ const cases = [
   // name, language, source, raw reply, expected breaks, expected checked
   ['call left open', 'ruby', CLASS('    sum = items.sum(<CURSOR>'), '&:price', true, true],
   ['call closed', 'ruby', CLASS('    sum = items.sum(<CURSOR>'), '&:price)', false, true],
-  ['block left open on an empty line', 'ruby', CLASS('    <CURSOR>'), 'items.each do |item|\n  puts item', true, true],
+  ['broken block on an empty line', 'ruby', CLASS('    <CURSOR>'), 'items.each do |item|\n  puts(item', true, true],
+  ['line that opens a method', 'ruby', CLASS('    0') + 'def <CURSOR>\n', 'average(items)', false, true],
+  ['line that opens a block', 'ruby', CLASS('    items.each <CURSOR>'), 'do |item|', false, true],
   ['complete block on an empty line', 'ruby', CLASS('    <CURSOR>'), 'items.each do |item|\n  puts item\nend', false, true],
   ['buffer already broken elsewhere', 'ruby', 'class Report\n  def total(items)\n    sum = items.sum(<CURSOR>\n', '&:price', false, false],
   ['other languages are not checked', 'python', 'def total(items):\n    return sum(<CURSOR>\n', 'items', false, false]

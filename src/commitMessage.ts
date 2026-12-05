@@ -28,16 +28,16 @@ export class CommitMessage implements vscode.Disposable {
   async write(): Promise<void> {
     if (this.abort) { void vscode.window.showInformationMessage('Apple FM is already writing a commit message.'); return; }
     requireLocalMac('Writing a commit message');
-    const git = vscode.extensions.getExtension('vscode.git');
-    const repositories: Repository[] = (git?.isActive ? git.exports : await git?.activate())?.getAPI(1).repositories ?? [];
-    if (!repositories.length) { void vscode.window.showInformationMessage('No Git repository is open in this window.'); return; }
-    const repository = await pickRepository(repositories);
-    if (!repository) return;
-    if (!repository.state.indexChanges.length) { void vscode.window.showInformationMessage('Nothing is staged. Stage the changes to describe, then run Apple FM: Write Commit Message again.'); return; }
-    const request = buildCommitRequest(await repository.diff(true), path => CREDENTIAL_FILE.test(path));
     const abort = new AbortController();
     this.abort = abort;
     try {
+      const git = vscode.extensions.getExtension('vscode.git');
+      const repositories: Repository[] = (git?.isActive ? git.exports : await git?.activate())?.getAPI(1).repositories ?? [];
+      if (!repositories.length) { void vscode.window.showInformationMessage('No Git repository is open in this window.'); return; }
+      const repository = await pickRepository(repositories);
+      if (!repository) return;
+      if (!repository.state.indexChanges.length) { void vscode.window.showInformationMessage('Nothing is staged. Stage the changes to describe, then run Apple FM: Write Commit Message again.'); return; }
+      const request = buildCommitRequest(await repository.diff(true), path => CREDENTIAL_FILE.test(path));
       await this.beforeAsk();
       const { message } = await vscode.window.withProgress({ location: vscode.ProgressLocation.Notification, title: 'Apple FM · writing a commit message', cancellable: true }, async (_progress, token) => {
         const listener = token.onCancellationRequested(() => abort.abort());

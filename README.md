@@ -46,7 +46,7 @@ The image is passed by path. The extension does not read, copy or log it and cre
 
 Stage the changes to describe, then run **Apple FM: Write Commit Message** from the Command Palette. The on-device model reads the staged diff and its draft replaces the text in the Source Control message box. Nothing is committed; edit the draft and commit as usual. With nothing staged, the command says so and asks nothing. With several repositories open, it uses the one holding the active file, or asks which.
 
-The diff is capped at 6,000 characters, and instructions and prompt together at 8,000. A larger diff gives each staged file an equal share, so the message can miss changes; a notice says when that happened. Credential-like files are named without their contents. The request uses the CLI backend, has a 45-second limit and a Cancel button, and stops a running refactor, image question or inline suggestion. In trials a draft took about 1 to 3 seconds. Drafts can be wrong or vague: read them before committing.
+The diff is capped at 6,000 characters, and instructions and prompt together at 8,000. In a larger diff, short files are sent whole and the rest share the remaining space equally, so the message can miss changes; a notice says when that happened. Credential-like files are named without their contents. The request uses the CLI backend, has a 45-second limit and a Cancel button, and stops a running refactor, image question or inline suggestion. In trials a draft took about 1 to 3 seconds. Drafts can be wrong or vague: read them before committing.
 
 ## Context meter
 

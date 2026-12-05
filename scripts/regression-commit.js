@@ -42,6 +42,12 @@ const useRepositories = (...repositories) => { git = { isActive: true, exports: 
   assert.ok(large.truncated && large.diffChars <= 6000 && large.instructions.length + large.prompt.length <= 8000, 'large diff is cut to the request limit');
   for (const path of paths) assert.ok(large.prompt.includes(`diff --git a/${path} b/${path}`), `${path} is still named`);
   assert.ok(large.prompt.includes('+line 0 of tiny.rb'), 'a file within its share is kept whole');
+  // One large file beside small ones gets the budget the small ones leave; a commit with many files still names each one.
+  const lopsided = buildCommitRequest(fileDiff('big.rb', 2000) + fileDiff('a.rb', 2) + fileDiff('b.rb', 2));
+  assert.ok(lopsided.diffChars > 5500 && lopsided.diffChars <= 6000 && lopsided.prompt.includes('+line 1 of b.rb'), `large file uses the spare budget (${lopsided.diffChars})`);
+  const many = buildCommitRequest(Array.from({ length: 100 }, (_, i) => fileDiff(`src/module${i}/file${i}.ts`, 50)).join(''));
+  assert.ok(many.diffChars <= 6000);
+  for (let i = 0; i < 100; i++) assert.ok(many.prompt.includes(`src/module${i}/file${i}.ts`), `file ${i} of 100 is still named`);
   // A credential-like file is named without its contents.
   const secret = buildCommitRequest(fileDiff('.env', 2) + fileDiff('app.rb', 2), path => path === '.env');
   assert.ok(secret.prompt.includes('diff --git a/.env b/.env') && !secret.prompt.includes('of .env') && secret.prompt.includes('+line 0 of app.rb'));

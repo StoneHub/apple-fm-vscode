@@ -13,22 +13,23 @@ export type CommitRequest = { instructions: string; prompt: string; diffChars: n
 export type CommitResult = { message: string; diagnostics: Diagnostics };
 
 // The diff is capped like selected code (6,000 characters), and instructions plus prompt stay within the 8,000
-// characters the image requests use. A diff over the cap gives each file an equal share, cut at a line end,
-// so every staged file is still named. Files matching `withheld` are named without their contents.
+// characters the image requests use. Over the cap, short files go in whole and the rest share what is left equally,
+// each cut at a line end; a share too small for a file's header keeps its path. Files matching `withheld` are named
+// without their contents.
 export function buildCommitRequest(diff: string, withheld: (path: string) => boolean = () => false): CommitRequest {
-  const files = diff.replace(/\r/g, '').split(/^(?=diff --git )/m).filter(file => file.trim()).map(file => {
-    const header = file.split('\n')[0];
-    return withheld(header.replace(/^diff --git a\/.* b\//, '')) ? `${header}\n${WITHHELD}\n` : file;
-  });
+  const pathOf = (file: string) => file.split('\n')[0].replace(/^diff --git a\/.* b\//, '');
+  const files = diff.replace(/\r/g, '').split(/^(?=diff --git )/m).filter(file => file.trim())
+    .map(file => withheld(pathOf(file)) ? `${file.split('\n')[0]}\n${WITHHELD}\n` : file);
   const budget = Math.min(MAX_CODE, MAX_TEXT - INSTRUCTIONS.length - HEAD.length - TAIL.length);
   let body = files.join(''), truncated = false;
   if (body.length > budget) {
     truncated = true;
-    const share = Math.floor(budget / files.length) - 1;
+    let left = budget, share = 0;
+    [...files].sort((a, b) => a.length - b.length).forEach((file, i) => { share = Math.floor(left / (files.length - i)); left -= Math.min(file.length, share); });
     body = files.map(file => {
       if (file.length <= share) return file;
-      const kept = file.slice(0, Math.max(0, share - CUT.length));
-      return kept.slice(0, Math.max(kept.lastIndexOf('\n'), 0)) + CUT + '\n';
+      const kept = file.slice(0, Math.max(0, share - CUT.length - 1));
+      return kept.includes('\n') ? kept.slice(0, kept.lastIndexOf('\n')) + CUT + '\n' : pathOf(file).slice(0, Math.max(0, share - 1)) + '\n';
     }).join('').slice(0, budget);
   }
   body = body.trimEnd();

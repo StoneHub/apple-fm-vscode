@@ -9,7 +9,8 @@ export type PanelState = {
   phase: string; diagnostics?: Diagnostics; refactor: RefactorState; meter: MeterState;
 };
 
-// Kept true by scripts/regression-local.js: no network API in the extension, and every fm call names the on-device system model.
+// scripts/regression-local.js keeps the extension's half true: no network API, and every fm call names the on-device
+// system model. The bundled helper's half was checked by hand against the apple-fm-swift source; recheck it when the helper changes.
 export const LOCAL_LINE = 'Requests run on this Mac. The CLI and the bundled Swift helper use the on-device Apple model, and the extension makes no network requests.';
 
 export class StatusView implements vscode.WebviewViewProvider {

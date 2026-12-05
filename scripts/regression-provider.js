@@ -56,14 +56,15 @@ const backend = {
   cancel() { this.cancels++; }, async dispose() {}, diagnostics() { return undefined; }
 };
 const realBackend = require('../dist/backend');
-let imageQuestion;
+let imageQuestion, syntaxBreaks = false;
 const stubs = {
   './backend': { ...realBackend, createBackend: () => backend },
   './modelMeter': { ModelMeter: class { constructor() { this.state = {}; } observe() {} dispose() {} } },
   './refactor': { RefactorController: class { constructor() { this.isGenerating = false; } snapshot() { return { candidates: [], selected: 0 }; } dispose() {} } },
   './refactorOverlay': { RefactorOverlay: class { update() {} start() {} dispose() {} } },
   './imageQuestion': { ImageQuestion: class { constructor() { this.isGenerating = false; imageQuestion = this; } diagnostics() {} cancel() {} async ask() {} dispose() {} } },
-  './statusView': { StatusView: class { update() {} } }
+  './statusView': { StatusView: class { update() {} } },
+  './syntax': { breaksSyntax: async () => ({ breaks: syntaxBreaks, checked: true, ms: 0 }) }
 };
 Module._load = function (name, parent, isMain) {
   if (name === 'vscode') return vscode;
@@ -248,6 +249,18 @@ Object.defineProperty(process, 'platform', { value: 'darwin' }); // The Provider
   await served(document, position, EXPLICIT, 'false;', 'explicit request with automatic suggestions disabled');
   config.automaticSuggestions = true;
 
+  // A suggestion the parse check rejects is not shown.
+  document = open('total = ', 'ruby');
+  position = endOf(document);
+  focus(document, position);
+  syntaxBreaks = true;
+  pending = request(document, position, EXPLICIT);
+  await settle();
+  answer(backend.calls.at(-1), '(1 +');
+  assert.deepEqual(await pending.result, [], 'suggestion that breaks syntax is dropped');
+  syntaxBreaks = false;
+  await served(document, position, EXPLICIT, '1 + 2', 'suggestion that parses');
+
   // A result is dropped when the document, cursor or request changed while it was generating.
   const stale = async (change, why) => {
     const document = open('let value = ');
@@ -283,5 +296,5 @@ Object.defineProperty(process, 'platform', { value: 'darwin' }); // The Provider
 
   Object.defineProperty(process, 'platform', platform);
   finished = true;
-  console.log(`provider regressions: PASS (${backend.calls.length} backend calls: explicit, debounce, cancellation, selection, credentials, remote/web, image question, accepted line, semicolons, automatic setting, stale results)`);
+  console.log(`provider regressions: PASS (${backend.calls.length} backend calls: explicit, debounce, cancellation, selection, credentials, remote/web, image question, accepted line, semicolons, automatic setting, parse check, stale results)`);
 })().catch(error => { console.error(error); process.exitCode = 1; });

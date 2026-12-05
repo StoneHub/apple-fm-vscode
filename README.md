@@ -4,6 +4,8 @@ Experimental inline completion using the on-device Apple Foundation Model on thi
 
 On an empty code line, replies that reach 12 physical lines (including blank lines) or 1,200 characters are withheld rather than cut inside a block. This conservative boundary also withholds a complete reply at exactly the limit, because the Swift helper can return an already-truncated reply without a truncation flag. A fence or echoed context can reach the boundary too. Shorter replies retain the existing shaping behavior; this is not a general syntax or semantic validator. Line and comment suggestions keep their existing behavior.
 
+In Ruby files, a suggestion is parsed with `ruby -c` before it is shown and dropped when the file parses without the cursor line's text but not with the suggestion inserted. The check needs Ruby 3.1 or newer (`ruby` on `PATH`, then Homebrew's), took 16 to 67 ms in trials, and is skipped after 100 ms, when the file is already broken elsewhere, or when no suitable Ruby is found. It is a syntax check only; a suggestion that parses can still be wrong.
+
 ![Apple FM refactor alternatives inside the editor, with local model controls and context usage](docs/images/refactor.png)
 
 Browse generated refactors in place, alongside the local model controls and context meter.

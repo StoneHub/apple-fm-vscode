@@ -1,16 +1,44 @@
 # Apple FM Inline Completion
 
-Experimental inline completion using the on-device Apple Foundation Model on this Mac. Context comes from the live, unsaved document: 2,000 characters before the cursor and 1,000 after, or up to 6,000 with current-file context. Inside a comment, including a `/* */` block, a Ruby `=begin` block or a Python docstring, suggestions only continue the comment on that line. On a code line under a comment, the comment is sent as the intent for the code. Tab accepts through VS Code's normal inline completion behavior; Escape dismisses. No branding is added to ghost text.
+Experimental inline completion using the on-device Apple Foundation Model on this Mac. Tab accepts through VS Code's normal inline completion behavior; Escape dismisses. The same model also refactors a selection, answers a question about an image you choose, and drafts a commit message from the staged diff, each as an explicit command.
+
+Requests run on this Mac. The CLI and the bundled Swift helper use the on-device Apple model, and the extension makes no network requests. A custom `appleFm.swiftHelperPath` runs the program you point it at.
+
+## Install
+
+On a Mac with Apple Silicon, install the latest public release with the same command for a first install or an update:
+
+```sh
+curl -fsSL https://github.com/StoneHub/apple-fm-vscode/releases/latest/download/install.sh | sh
+```
+
+The installer downloads the latest VSIX from the GitHub release, verifies its SHA-256 entry from `SHA256SUMS`, and runs the VS Code `code` CLI with `--force`. It does not enable automatic updates. Install VS Code's `code` shell command first if it is not already available; the installer also checks the standard macOS application paths. Reload the VS Code window after installation.
+
+For an already-open window, run **Developer: Reload Window** to load the installed update. The extension details page shows the installed version; reload the window to load that build.
+
+The package requires an Apple Silicon Mac running macOS 27 or later with Apple Foundation Models available. The bundled Swift request helper has a macOS 14 minimum, while the context meter helper is built with a macOS 27 minimum. Local files and untitled documents work in trusted or Restricted Mode windows; remote and browser workspaces are excluded. Credential-like filenames are skipped. Releases are unsigned developer previews; no notarization proof is provided.
+
+Remove with `code --uninstall-extension local.apple-fm-inline-completion`.
+
+## Limits
+
+- This is a local prototype. Suggestions can be semantically wrong, and so can refactors, image answers and commit message drafts.
+- Context comes from the live, unsaved document: 2,000 characters before the cursor and 1,000 after, or up to 6,000 with current-file context.
+- On an empty code line, replies that reach 12 lines or 1,200 characters are withheld. See [Inline completion](#inline-completion).
+- When several inline providers are enabled, VS Code selects the displayed preview: “ready” does not prove which provider is visible.
+- Refactors, image questions and commit messages have their own size and time limits, listed in their sections below.
+- Remote and browser workspaces are excluded, and credential-like filenames are skipped.
+- Releases are unsigned developer previews; no notarization proof is provided.
+
+## Inline completion
+
+Inside a comment, including a `/* */` block, a Ruby `=begin` block or a Python docstring, suggestions only continue the comment on that line. On a code line under a comment, the comment is sent as the intent for the code. No branding is added to ghost text.
 
 On an empty code line, replies that reach 12 physical lines (including blank lines) or 1,200 characters are withheld rather than cut inside a block. This conservative boundary also withholds a complete reply at exactly the limit, because the Swift helper can return an already-truncated reply without a truncation flag. A fence or echoed context can reach the boundary too. Shorter replies retain the existing shaping behavior; this is not a general syntax or semantic validator. Line and comment suggestions keep their existing behavior.
 
 In Ruby files, a suggestion is parsed with `ruby -c` before it is shown and dropped when the file parses without the cursor line's text but not with the suggestion inserted, nor, for a one-line suggestion, with an `end` after it (so a line that opens a method or `do` block is kept; one that opens `{` or `case` is still dropped). The check needs Ruby 3.1 or newer (`ruby` on `PATH`, then Homebrew's), took 16 to 67 ms in trials, and is skipped after 100 ms, when the file is already broken elsewhere, or when no suitable Ruby is found. It is a syntax check only; a suggestion that parses can still be wrong.
 
-![Apple FM refactor alternatives inside the editor, with local model controls and context usage](docs/images/refactor.png)
-
-Browse generated refactors in place, alongside the local model controls and context meter.
-
-## Try
+## Side panel
 
 Click **Apple FM** in the status bar to open its side panel. Controls enable/pause the provider, toggle suggestions while typing, select CLI or Swift, and choose nearby or bounded current-file context. **Suggest** requests explicitly, including when automatic suggestions are off.
 
@@ -18,9 +46,15 @@ The panel shows the latest request's model, executable/arguments, full submitted
 
 The status bar spins while generating and turns blue when Apple FM returns a suggestion. A brief teal gutter dot confirms an accepted Apple FM suggestion. When several inline providers are enabled, VS Code selects the displayed preview: “ready” does not prove which provider is visible. Other inline providers remain enabled unless you change their settings.
 
-The earlier 0.1.3 update replaces the previous menu with the side panel, strips echoed line prefixes even when the model drops existing indentation, and suppresses repeated automatic requests at an unchanged cursor or immediately after acceptance on that line. Explicit requests remain available. Suggestions can still be semantically wrong; this is a local prototype.
+## Commands and settings
+
+Commands: `Apple FM: Request Suggestion`, `Apple FM: Enable`, `Apple FM: Disable`, `Apple FM: Open Control Panel`, `Apple FM: Refactor Selection`, `Apple FM: Ask About Image…`, and `Apple FM: Write Commit Message`. Set `appleFm.backend` to `swift` for the bundled helper. The optional application-scoped `appleFm.swiftHelperPath` selects an absolute helper path.
 
 ## Refactor highlighted code
+
+![Apple FM refactor alternatives inside the editor, with local model controls and context usage](docs/images/refactor.png)
+
+Browse generated refactors in place, alongside the local model controls and context meter.
 
 Highlight code, then choose **Refactor with Apple FM** from the lightbulb, or **Apple FM: Refactor Selection** from the right-click menu or Command Palette. The side panel also has **Refactor selection…**.
 
@@ -54,7 +88,7 @@ The side panel reads the model's live context capacity (8,192 tokens on the test
 
 See `MODEL_NOTES.md` for current model controls, the 64 GiB question, and realistic project/agent scope.
 
-## Build and install
+## Build from source
 
 ```sh
 npm install
@@ -67,29 +101,17 @@ code --install-extension apple-fm-inline-completion-0.2.0.vsix --force
 
 Ruby syntax scoring requires Ruby 3.1 or newer because the fixtures use omitted keyword values such as `id:`. Set `APPLE_FM_RUBY` to an absolute path when `ruby` on `PATH` is older or unavailable, for example `APPLE_FM_RUBY=/path/to/ruby npm test`. An unsupported or unavailable Ruby validator is reported as `unchecked` and cannot count as a syntax pass.
 
-### Install or update from a release
-
-On a Mac with Apple Silicon, install the latest public release with the same command for a first install or an update:
-
-```sh
-curl -fsSL https://github.com/StoneHub/apple-fm-vscode/releases/latest/download/install.sh | sh
-```
-
-The installer downloads the latest VSIX from the GitHub release, verifies its SHA-256 entry from `SHA256SUMS`, and runs the VS Code `code` CLI with `--force`. It does not enable automatic updates. Install VS Code's `code` shell command first if it is not already available; the installer also checks the standard macOS application paths. Reload the VS Code window after installation.
-
-For an already-open window, run **Developer: Reload Window** to load the installed update. The extension details page shows the installed version; reload the window to load that build.
-
-Commands: `Apple FM: Request Suggestion`, `Apple FM: Enable`, `Apple FM: Disable`, `Apple FM: Open Control Panel`, `Apple FM: Refactor Selection`, `Apple FM: Ask About Image…`, and `Apple FM: Write Commit Message`. Set `appleFm.backend` to `swift` for the bundled helper. The optional application-scoped `appleFm.swiftHelperPath` selects an absolute helper path.
-
-The package requires an Apple Silicon Mac running macOS 27 or later with Apple Foundation Models available. The bundled Swift request helper has a macOS 14 minimum, while the context meter helper is built with a macOS 27 minimum. Local files and untitled documents work in trusted or Restricted Mode windows; remote and browser workspaces are excluded. Credential-like filenames are skipped. Releases are unsigned developer previews; no notarization proof is provided.
-
-Remove with `code --uninstall-extension local.apple-fm-inline-completion`.
+## Prepare a release
 
 To prepare a release locally, run `scripts/release.sh`; it writes the VSIX, installer, and `SHA256SUMS` to the ignored `release/` directory. After reviewing those artifacts, the publication command is:
 
 ```sh
 gh release create "v$(node -p "require('./package.json').version")" release/* --target main --generate-notes
 ```
+
+## History
+
+The earlier 0.1.3 update replaces the previous menu with the side panel, strips echoed line prefixes even when the model drops existing indentation, and suppresses repeated automatic requests at an unchanged cursor or immediately after acceptance on that line. Explicit requests remain available. Suggestions can still be semantically wrong; this is a local prototype.
 
 ## Cloud task preparation
 

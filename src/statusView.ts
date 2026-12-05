@@ -9,6 +9,9 @@ export type PanelState = {
   phase: string; diagnostics?: Diagnostics; refactor: RefactorState; meter: MeterState;
 };
 
+// Kept true by scripts/regression-local.js: no network API in the extension, and every fm call names the on-device system model.
+export const LOCAL_LINE = 'Requests run on this Mac. The CLI and the bundled Swift helper use the on-device Apple model, and the extension makes no network requests.';
+
 export class StatusView implements vscode.WebviewViewProvider {
   private view?: vscode.WebviewView;
   constructor(private readonly snapshot: () => PanelState) {}
@@ -70,7 +73,7 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;padding:10px;background:var(--vs
 <p id="contextUsage" class="muted">No request yet</p>
 <p id="contextSource" class="muted"></p><progress id="sourceMeter" max="6000" value="0" aria-label="Source character budget"></progress>
 <details><summary>Details</summary><p class="muted">Blue: input. Green: output. Tokenized text only; excludes system overhead.</p><p class="muted">Source cap: 6,000 characters. Each alternative uses a fresh context.</p></details></section>
-<section><h2 id="requestHeading">Latest request</h2><p id="result" class="muted">—</p>
+<section><h2 id="requestHeading">Latest request</h2><p id="local" class="muted">${LOCAL_LINE}</p><p id="result" class="muted">—</p>
 <div class="metrics"><div class="metric"><strong id="latency">—</strong><span>ms</span></div><div class="metric"><strong id="input">—</strong><span>input chars</span></div><div class="metric"><strong id="output">—</strong><span>output chars</span></div></div>
 <p id="reason" class="muted"></p>
 <details><summary>Command / model</summary><pre id="command">—</pre></details>

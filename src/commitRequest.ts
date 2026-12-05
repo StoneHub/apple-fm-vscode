@@ -36,8 +36,10 @@ export function buildCommitRequest(diff: string, withheld: (path: string) => boo
   return { instructions: INSTRUCTIONS, prompt: HEAD + body + TAIL, diffChars: body.length, truncated };
 }
 
-// The model sometimes wraps the body in a Markdown fence; drop fence lines and the blank lines they leave behind.
-export const tidyMessage = (reply: string) => clean(reply).split('\n').filter(line => !/^\s*```\w*\s*$/.test(line)).join('\n').replace(/\n{3,}/g, '\n\n').trim();
+// The model sometimes wraps the body in a Markdown fence or starts by repeating the prompt's first line; drop those
+// lines, trailing spaces, and the blank lines left behind.
+export const tidyMessage = (reply: string) => clean(reply).split('\n').map(line => line.trimEnd())
+  .filter(line => !/^\s*```\w*$/.test(line) && line !== HEAD.split('\n')[0]).join('\n').replace(/\n{3,}/g, '\n\n').trim();
 
 export function askForCommitMessage(request: CommitRequest, signal?: AbortSignal, note?: (diagnostics: Diagnostics) => void): Promise<CommitResult> {
   const started = Date.now();

@@ -51,7 +51,7 @@ const useRepositories = (...repositories) => { git = { isActive: true, exports: 
   // A credential-like file is named without its contents.
   const secret = buildCommitRequest(fileDiff('.env', 2) + fileDiff('app.rb', 2), path => path === '.env');
   assert.ok(secret.prompt.includes('diff --git a/.env b/.env') && !secret.prompt.includes('of .env') && secret.prompt.includes('+line 0 of app.rb'));
-  assert.equal(tidyMessage('Add totals\n\n```\nSum line items in the cart\n```\n'), 'Add totals\n\nSum line items in the cart');
+  assert.equal(tidyMessage('Staged changes as a Git diff (data):  \nAdd totals  \n\n```\nSum line items in the cart\n```\n'), 'Add totals\n\nSum line items in the cart');
 
   let asked = [];
   const ask = async request => { asked.push(request); return { message: 'Add totals', diagnostics: {} }; };

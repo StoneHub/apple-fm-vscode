@@ -23,8 +23,8 @@ async function findRuby(): Promise<string | undefined> {
   }
   return undefined;
 }
-// True when the buffer parses without the cursor line's text but not with the suggestion inserted. A suggestion that
-// opens a block (def, if, do) cannot parse until its end is written, so it is also tried with an end after it.
+// True when the buffer parses without the cursor line's text but not with the suggestion inserted. A one-line suggestion
+// that opens a block (def, if, do) cannot parse until its end is written, so it is also tried with an end after it.
 // A buffer that is already broken elsewhere, a missing Ruby, a timeout and every other language are left unchecked.
 export async function breaksSyntax(language: string, text: string, offset: number, insertion: string, timeout = SYNTAX_TIMEOUT_MS): Promise<SyntaxCheck> {
   const started = Date.now(), unchecked = () => ({ breaks: false, checked: false, ms: Date.now() - started });
@@ -37,7 +37,7 @@ export async function breaksSyntax(language: string, text: string, offset: numbe
   const [without, inserted, closed] = await Promise.all([
     parse(text.slice(0, lineStart) + text.slice(lineEnd < 0 ? text.length : lineEnd)),
     parse(text.slice(0, offset) + insertion + text.slice(offset)),
-    parse(text.slice(0, offset) + insertion + '\nend' + text.slice(offset))
+    insertion.includes('\n') ? { code: 1, stdout: '' } : parse(text.slice(0, offset) + insertion + '\nend' + text.slice(offset))
   ]);
   const ms = Date.now() - began;
   if (without.code !== 0 || inserted.code === undefined || closed.code === undefined) return { breaks: false, checked: false, ms };

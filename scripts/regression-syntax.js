@@ -17,6 +17,7 @@ const cases = [
   // name, language, source, raw reply, expected breaks, expected checked
   ['call left open', 'ruby', CLASS('    sum = items.sum(<CURSOR>'), '&:price', true, true],
   ['call closed', 'ruby', CLASS('    sum = items.sum(<CURSOR>'), '&:price)', false, true],
+  ['block left open on an empty line', 'ruby', CLASS('    <CURSOR>'), 'items.each do |item|\n  puts item', true, true],
   ['broken block on an empty line', 'ruby', CLASS('    <CURSOR>'), 'items.each do |item|\n  puts(item', true, true],
   ['line that opens a method', 'ruby', CLASS('    0') + 'def <CURSOR>\n', 'average(items)', false, true],
   ['line that opens a block', 'ruby', CLASS('    items.each <CURSOR>'), 'do |item|', false, true],

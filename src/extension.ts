@@ -7,6 +7,7 @@ import { Backend, Diagnostics, createBackend } from './backend';
 import { ImageQuestion } from './imageQuestion';
 import { FM_PATH, ImageBackend } from './imageRunner';
 import { finish, prepare, stopWhen } from './pipeline';
+import { breaksSyntax } from './syntax';
 
 let enabled = true;
 let backend: Backend;
@@ -65,16 +66,20 @@ class Provider implements vscode.InlineCompletionItemProvider {
     const listener = token.onCancellationRequested(() => controller.abort());
     lastAutomaticRequest = requestKey;
     status.text = '$(loading~spin) Apple FM · generating'; refreshPanel();
-    const prepared = prepare(document.getText(), document.offsetAt(position), document.languageId, cfg.get('contextScope', 'nearby'), message => output.appendLine(message));
+    const text = document.getText(), offset = document.offsetAt(position);
+    const prepared = prepare(text, offset, document.languageId, cfg.get('contextScope', 'nearby'), message => output.appendLine(message));
     try {
       const result = await backend.run(prepared.request, controller.signal, stopWhen(prepared));
+      // The parse check comes before the staleness test, so a result that went stale while it ran is still dropped.
+      let insertion = result.status === 'ok' ? finish(result.insertText!, prepared) : '';
+      const syntax = await breaksSyntax(document.languageId, text, offset, insertion);
+      if (syntax.breaks) { output.appendLine(`Dropped a suggestion that fails ruby -c (${syntax.ms} ms)`); insertion = ''; }
       if (mine !== generation || !enabled || token.isCancellationRequested || !current(document, position, version)) return [];
       if (result.status !== 'ok') {
         status.text = result.status === 'error' || result.status === 'unavailable' ? `Apple FM · ${result.status}` : label();
         status.tooltip = result.reason;
         return [];
       }
-      const insertion = finish(result.insertText!, prepared);
       if (!insertion) { status.text = label(); return []; }
       status.text = '$(sparkle) Apple FM · ready';
       status.color = new vscode.ThemeColor('charts.blue');

@@ -8,6 +8,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { createBackend } = require('../dist/backend');
 const { prepare, finish, stopWhen } = require('../dist/pipeline');
+const { breaksSyntax } = require('../dist/syntax');
 const { loadFixture, fixtureFiles, score, goldenPath, GOLDEN, RANK } = require('./dogfood-lib');
 
 const args = process.argv.slice(2), files = [];
@@ -37,7 +38,10 @@ function show(label, value) { console.log(`  ${label.padEnd(8)}${JSON.stringify(
       const result = await backends[kind].run(prepared.request, undefined, stopWhen(prepared));
       const diag = backends[kind].diagnostics();
       const ms = Date.now() - started;
-      const insertion = result.status === 'ok' ? finish(result.insertText, prepared) : '';
+      const shaped = result.status === 'ok' ? finish(result.insertText, prepared) : '';
+      // The same parse check the editor runs; its time is added on top of the request time.
+      const syntax = await breaksSyntax(language, text, offset, shaped);
+      const insertion = syntax.breaks ? '' : shaped;
       const mode = prepared.hint.comment ? 'comment' : prepared.hint.context ? 'code+intent' : 'code';
       const scored = score(fixture, prepared, insertion);
       verdicts[scored.verdict]++;
@@ -45,7 +49,7 @@ function show(label, value) { console.log(`  ${label.padEnd(8)}${JSON.stringify(
       const golden = name !== '--text' && fs.existsSync(goldenPath(name, kind)) ? JSON.parse(fs.readFileSync(goldenPath(name, kind), 'utf8')) : undefined;
       const worse = golden && RANK[scored.verdict] < RANK[golden.verdict];
       if (worse) regressions++;
-      console.log(`${name} [${kind}${Number(opts.runs) > 1 ? ` #${run}` : ''}] ${mode} ${result.status} ${ms}ms${diag?.firstByteMs !== undefined ? ` first ${diag.firstByteMs}ms` : ''}${diag?.stoppedEarly ? ' stopped' : ''} ${scored.verdict}${scored.validator ? ` (${scored.validator})` : ''}${failed.length ? ` failed: ${failed.join(', ')}` : ''}${worse ? ` WORSE THAN GOLDEN ${golden.verdict}` : ''}`);
+      console.log(`${name} [${kind}${Number(opts.runs) > 1 ? ` #${run}` : ''}] ${mode} ${result.status} ${ms}ms${diag?.firstByteMs !== undefined ? ` first ${diag.firstByteMs}ms` : ''}${diag?.stoppedEarly ? ' stopped' : ''}${syntax.checked ? ` ruby -c ${syntax.ms}ms${syntax.breaks ? ' dropped' : ''}` : ''} ${scored.verdict}${scored.validator ? ` (${scored.validator})` : ''}${failed.length ? ` failed: ${failed.join(', ')}` : ''}${worse ? ` WORSE THAN GOLDEN ${golden.verdict}` : ''}`);
       show('raw', result.insertText ?? result.reason ?? '');
       show('insert', insertion);
       // The cursor line and any inserted lines, as they would read in the editor after Tab.

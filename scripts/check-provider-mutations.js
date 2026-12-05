@@ -23,6 +23,7 @@ const mutations = [
   ['stale before backend', 'configuring || token.isCancellationRequested || !current(document, position, version))', 'configuring || token.isCancellationRequested)'],
   ['stale document or cursor after result', '!enabled || token.isCancellationRequested || !current(document, position, version))', '!enabled || token.isCancellationRequested)'],
   ['cancelled after result', '!enabled || token.isCancellationRequested || !current', '!enabled || !current'],
+  ['parse check', 'if (syntax.breaks) {', 'if (false) {'],
   ['superseded result', 'mine !== generation || !enabled || token', '!enabled || token'],
   ['newer request cancels backend', '        backend.cancel();\n', '\n'],
   ['editor identity', 'editor?.document === document && ', ''],

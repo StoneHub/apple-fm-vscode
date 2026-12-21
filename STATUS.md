@@ -1,6 +1,10 @@
 # VS Code status
 
-## Unreleased: image questions and image-guided refactors (#24)
+## Current status: `v0.3.0` (maintenance mode)
+
+Per the 2026-12-09 direction, `apple-fm-vscode` is in maintenance mode at `v0.3.0` (packaged and public on `monroes.tech/work/apple-fm/`). Issue `#24` was closed as shipped in `v0.3.0`; `#8`, `#9`, `#10`, `#14`, `#16`, and `#18` were closed as not planned.
+
+## Historical checkpoint: image questions and image-guided refactors (#24)
 
 **Apple FM: Ask About Image…** sends one explicitly chosen image and a question, plus the active selection when there is one. The answer opens in a read-only preview. The refactor widget can attach and remove one reference image; attaching or removing it resets the alternatives. Apply keeps the stale-source checks and native Undo. The extension builds the instructions and prompt once. `fm respond --image` and the Swift helper's `kind: "image"` request receive byte-identical text, with selected code inside the prompt and the helper's `context` field unused. The image is passed by path, never read or copied, and no temporary files are created. Requests are cancellable, run one at a time and stay bounded (20 MB image, 6,000-character selection, 1,000-character question, 8,000 characters of text, 45 s, capped replies).
 
